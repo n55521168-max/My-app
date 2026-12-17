@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><title>VoiceForge – AI Voiceover</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d0d12">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<style>
+:root{--bg:#0d0d12;--card:#17171f;--line:#262633;--tx:#f2f2f7;--mut:#9a9ab0;--p:#8b5cf6;--b:#38bdf8;--bad:#f87171;--ok:#34d399}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Noto Sans","Noto Sans Devanagari",sans-serif;padding-bottom:84px}
+.wrap{max-width:720px;margin:0 auto;padding:16px}
+h1,h2,h3{margin:.2em 0}
+.grad{background:linear-gradient(90deg,var(--p),var(--b));-webkit-background-clip:text;background-clip:text;color:transparent}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin:14px 0;animation:in .35s ease}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+label{display:block;color:var(--mut);font-size:14px;margin:12px 0 6px}
+input,select,textarea{width:100%;min-height:50px;background:#0f0f16;color:var(--tx);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font:inherit}
+textarea{min-height:150px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--p);border-color:transparent}
+input[type=range]{padding:0;min-height:36px;accent-color:var(--p)}
+input[type=checkbox]{width:24px;min-height:24px;margin-right:10px;flex:none}
+.btn{min-height:52px;border:0;border-radius:14px;padding:0 20px;font:600 16px inherit;font-family:inherit;color:#fff;background:linear-gradient(90deg,var(--p),var(--b));cursor:pointer;width:100%;margin-top:14px}
+.btn.alt{background:#232331}.btn.danger{background:#3a1d24;color:var(--bad)}
+.btn:disabled{opacity:.5}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.tiny{min-height:44px;margin:0;width:auto;padding:0 14px;font-size:14px}
+.big{display:block;text-align:left;cursor:pointer;color:inherit}
+.big .ic{font-size:34px}.big p{color:var(--mut);margin:.3em 0 0}
+.err{color:var(--bad);margin-top:10px;min-height:1em}.ok{color:var(--ok)}
+.mut{color:var(--mut);font-size:14px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#101018f2;backdrop-filter:blur(10px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;min-height:64px;background:none;border:0;color:var(--mut);font:600 12px inherit;font-family:inherit}
+nav button.on{color:var(--b)}nav button span{display:block;font-size:22px}
+.hide{display:none!important}
+canvas{width:100%;height:80px;background:#0f0f16;border-radius:14px;display:block}
+audio{width:100%;margin-top:10px}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;background:#232331;font-size:12px;color:var(--mut)}
+.tabs{display:flex;gap:8px;margin-bottom:6px}.tabs button{flex:1;min-height:46px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--mut);font:600 15px inherit;font-family:inherit}.tabs .on{background:#232331;color:var(--tx)}
+.spin{display:inline-block;width:16px;height:16px;border:2px solid #fff6;border-top-color:#fff;border-radius:50%;animation:s .7s linear infinite;vertical-align:-3px;margin-right:8px}@keyframes s{to{transform:rotate(1turn)}}
+.bar{height:6px;background:#232331;border-radius:9px;overflow:hidden;margin-top:12px}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--p),var(--b));transition:width .4s}
+.rec{background:#3a1d24!important}
+.top{display:flex;justify-content:space-between;align-items:center}
+</style></head><body>
+<div class="wrap">
+
+<!-- AUTH -->
+<section id="auth" class="hide">
+  <div style="text-align:center;margin:28px 0 8px"><div style="font-size:44px">🎙️</div><h1 class="grad">VoiceForge</h1><p class="mut">Natural Hindi, English &amp; Hinglish voiceovers</p></div>
+  <div class="card">
+    <div class="tabs"><button id="tLogin" class="on">Log in</button><button id="tSignup">Create account</button></div>
+    <div id="fName" class="hide"><label>Your name</label><input id="aName" autocomplete="name"></div>
+    <label>Email</label><input id="aEmail" type="email" autocomplete="email" inputmode="email">
+    <div id="fPass"><label>Password</label><input id="aPass" type="password" autocomplete="current-password"></div>
+    <div id="fReset" class="hide"><label>New password (8+ characters)</label><input id="rPass" type="password" autocomplete="new-password"></div>
+    <button class="btn" id="aGo">Log in</button>
+    <button class="btn alt" id="aForgot" style="min-height:44px">Forgot password?</button>
+    <div id="gBtn" style="margin-top:14px;display:flex;justify-content:center"></div>
+    <div class="err" id="aErr"></div>
+  </div>
+</section>
+
+<!-- APP -->
+<section id="app" class="hide">
+  <div class="top"><h2 class="grad">VoiceForge</h2><button class="btn alt tiny" id="logout">Log out</button></div>
+  <div id="setup" class="card hide" style="border-color:#f59e0b">
+    <h3>⚙️ Connect your voice API</h3>
+    <p class="mut">The server has no ElevenLabs API key yet. Create an account at elevenlabs.io, copy your key (Profile → API Keys), put it in the <b>.env</b> file as <b>ELEVENLABS_API_KEY=…</b>, and restart the server. Voice cloning needs a paid ElevenLabs plan.</p>
+  </div>
+
+  <div id="v-home">
+    <div class="card big" data-go="tts"><div class="ic">🗣️</div><h3>Text to Speech</h3><p>Turn any text into a natural voiceover.</p></div>
+    <div class="card big" data-go="clone"><div class="ic">🧬</div><h3>AI Voice Cloning</h3><p>Clone your own voice and speak anything with it.</p></div>
+  </div>
+
+  <div id="v-tts" class="hide"></div>
+  <div id="v-clone" class="hide"></div>
+  <div id="v-projects" class="hide"></div>
+</section>
+</div>
+
+<nav id="nav" class="hide">
+  <button data-go="home" class="on"><span>🏠</span>Home</button>
+  <button data-go="tts"><span>🗣️</span>Speech</button>
+  <button data-go="clone"><span>🧬</span>Clone</button>
+  <button data-go="projects"><span>📁</span>Projects</button>
+</nav>
+
+<!-- shared generator template -->
+<template id="gen">
+  <div class="card">
+    <h3 class="gtitle"></h3>
+    <div class="cloneBox hide">
+      <p class="mut">Only clone your own voice, or a voice you have explicit permission to use.</p>
+      <label>Name your voice</label><input class="cName" placeholder="e.g. My Voice">
+      <label>Voice sample (clear speech, 1+ minute is best)</label>
+      <div class="row"><button class="btn alt tiny recBtn">🎤 Record</button><button class="btn alt tiny upBtn">⬆️ Upload</button></div>
+      <input type="file" class="cFile hide" accept="audio/*">
+      <div class="mut sampleInfo" style="margin-top:8px">No sample yet.</div>
+      <label style="display:flex;align-items:flex-start;color:var(--tx)"><input type="checkbox" class="consent"><span>I confirm this is my own voice, or I have explicit permission from the voice owner.</span></label>
+      <button class="btn cCreate">Create voice clone</button>
+      <div class="err cErr"></div>
+    </div>
+    <div class="voiceBox">
+      <div class="row">
+        <div><label>Language</label><select class="lang"><option value="en">English</option><option value="hi">हिन्दी (Hindi)</option><option value="hing">Hinglish</option></select></div>
+        <div class="gdr"><label>Voice type</label><select class="gender"><option value="">All</option><option value="female">Female</option><option value="male">Male</option></select></div>
+      </div>
+      <label>Voice</label><select class="voice"></select>
+    </div>
+    <label>Your text</label><textarea class="text" placeholder="Type or paste your script here…"></textarea>
+    <div class="mut"><span class="cnt">0</span> / 5000</div>
+    <label>Speed: <b class="sv">1.0×</b></label><input class="speed" type="range" min="0.7" max="1.2" step="0.05" value="1">
+    <label>Stability (higher = steadier, lower = more expressive): <b class="stv">0.50</b></label><input class="stab" type="range" min="0" max="1" step="0.05" value="0.5">
+    <button class="btn gGo">Generate voiceover</button>
+    <div class="bar hide"><i></i></div>
+    <div class="err gErr"></div>
+    <div class="result hide">
+      <canvas></canvas><audio controls preload="auto"></audio>
+      <div class="row"><a class="btn tiny dl" style="display:grid;place-items:center;text-decoration:none;margin-top:12px">⬇️ Download MP3</a></div>
+    </div>
+  </div>
+</template>
+
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+let token = localStorage.getItem('vf_token'), cfg = {}, voices = { stock: [], mine: [] };
+const api = async (url, opt = {}) => {
+  opt.headers = { ...(opt.headers || {}), ...(token ? { Authorization: 'Bearer ' + token } : {}) };
+  if (opt.json) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(opt.json); }
+  const r = await fetch(url, opt); let j = {}; try { j = await r.json(); } catch {}
+  if (r.status === 401 && token && !url.includes('/auth/')) { logout(); throw new Error('Please log in again.'); }
+  if (!r.ok) throw new Error(j.error || 'Something went wrong.');
+  return j;
+};
+
+/* ---------- auth ---------- */
+let mode = 'login', resetTok = null;
+const setMode = m => {
+  mode = m; $('#tLogin').classList.toggle('on', m === 'login'); $('#tSignup').classList.toggle('on', m === 'signup');
+  $('#fName').classList.toggle('hide', m !== 'signup'); $('#fPass').classList.toggle('hide', m === 'reset');
+  $('#fReset').classList.toggle('hide', m !== 'reset');
+  $('#aGo').textContent = { login: 'Log in', signup: 'Create account', reset: 'Set new password' }[m]; $('#aErr').textContent = '';
+};
+$('#tLogin').onclick = () => setMode('login'); $('#tSignup').onclick = () => setMode('signup');
+$('#aGo').onclick = async e => {
+  const b = e.target; b.disabled = true; $('#aErr').textContent = ''; $('#aErr').className = 'err';
+  try {
+    if (mode === 'reset') { await api('/api/auth/reset', { method: 'POST', json: { token: resetTok, password: $('#rPass').value } }); history.replaceState(null, '', '/'); setMode('login'); $('#aErr').className = 'err ok'; $('#aErr').textContent = 'Password updated. Please log in.'; }
+    else { const j = await api('/api/auth/' + mode, { method: 'POST', json: { email: $('#aEmail').value, password: $('#aPass').value, name: $('#aName').value } }); setSession(j.token); }
+  } catch (x) { $('#aErr').textContent = x.message; } b.disabled = false;
+};
+$('#aForgot').onclick = async () => {
+  if (!$('#aEmail').value) return $('#aErr').textContent = 'Enter your email above first.';
+  await api('/api/auth/forgot', { method: 'POST', json: { email: $('#aEmail').value } });
+  $('#aErr').className = 'err ok'; $('#aErr').textContent = 'If that account exists, a reset link has been sent.';
+};
+function setSession(t) { token = t; localStorage.setItem('vf_token', t); start(); }
+function logout() { token = null; localStorage.removeItem('vf_token'); $('#app').classList.add('hide'); $('#nav').classList.add('hide'); $('#auth').classList.remove('hide'); }
+$('#logout').onclick = logout;
+function initGoogle() {
+  if (!cfg.googleClientId) { $('#gBtn').innerHTML = '<span class="mut">Google login: add GOOGLE_CLIENT_ID to .env to enable.</span>'; return; }
+  if (!window.google) return setTimeout(initGoogle, 400);
+  google.accounts.id.initialize({ client_id: cfg.googleClientId, callback: async r => {
+    try { const j = await api('/api/auth/google', { method: 'POST', json: { credential: r.credential } }); setSession(j.token); } catch (x) { $('#aErr').textContent = x.message; } } });
+  google.accounts.id.renderButton($('#gBtn'), { theme: 'filled_black', size: 'large', width: 300, text: 'continue_with' });
+}
+
+/* ---------- navigation ---------- */
+function go(v) {
+  ['home', 'tts', 'clone', 'projects'].forEach(x => $('#v-' + x).classList.toggle('hide', x !== v));
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.go === v));
+  if (v === 'projects') renderProjects(); window.scrollTo(0, 0);
+}
+document.addEventListener('click', e => { const t = e.target.closest('[data-go]'); if (t) go(t.dataset.go); });
+
+/* ---------- generator (used for both TTS and cloning) ---------- */
+const HI = /[\u0900-\u097F]/;
+function buildGenerator(host, kind) {
+  host.appendChild($('#gen').content.cloneNode(true));
+  const q = s => $(s, host); let sample = null, mediaRec = null, chunks = [];
+  q('.gtitle').textContent = kind === 'clone' ? 'AI Voice Cloning' : 'Text to Speech';
+  if (kind === 'clone') q('.cloneBox').classList.remove('hide');
+  q('.speed').oninput = e => q('.sv').textContent = (+e.target.value).toFixed(2).replace(/0$/, '') + '×';
+  q('.stab').oninput = e => q('.stv').textContent = (+e.target.value).toFixed(2);
+  q('.text').oninput = e => q('.cnt').textContent = e.target.value.length;
+
+  host.refreshVoices = () => {
+    const g = q('.gender').value, sel = q('.voice'), prev = sel.value; let h = '';
+    if (kind === 'clone') h = voices.mine.map(v => `<option value="${v.id}">⭐ ${esc(v.name)}</option>`).join('') || '<option value="">Create a clone above first</option>';
+    else {
+      const mine = voices.mine.map(v => `<option value="${v.id}">⭐ ${esc(v.name)} (my clone)</option>`).join('');
+      h = mine + voices.stock.filter(v => !g || v.gender === g).map(v => `<option value="${v.id}">${esc(v.name)}${v.accent ? ' · ' + esc(v.accent) : ''}</option>`).join('');
+    }
+    sel.innerHTML = h; if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+    if (kind === 'clone') q('.gdr').classList.add('hide');
+  };
+  q('.gender').onchange = host.refreshVoices;
+
+  // sample upload / record
+  const setSample = (blob, nm) => { sample = { blob, nm }; q('.sampleInfo').textContent = '✅ Sample ready: ' + nm; };
+  q('.upBtn').onclick = () => q('.cFile').click();
+  q('.cFile').onchange = e => e.target.files[0] && setSample(e.target.files[0], e.target.files[0].name);
+  q('.recBtn').onclick = async e => {
+    const b = e.target;
+    if (mediaRec && mediaRec.state === 'recording') { mediaRec.stop(); return; }
+    if (!navigator.mediaDevices || !window.MediaRecorder) return q('.cErr').textContent = 'Recording needs a modern browser over HTTPS. Use Upload instead.';
+    try {
+      const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      chunks = []; mediaRec = new MediaRecorder(st);
+      mediaRec.ondataavailable = ev => chunks.push(ev.data);
+      mediaRec.onstop = () => { st.getTracks().forEach(t => t.stop()); clearInterval(tm); b.classList.remove('rec'); b.textContent = '🎤 Record again';
+        const type = mediaRec.mimeType || 'audio/webm'; setSample(new Blob(chunks, { type }), 'recording (' + sec + 's).' + (type.includes('mp4') ? 'm4a' : 'webm')); };
+      let sec = 0; const tm = setInterval(() => { sec++; b.textContent = '⏹ Stop · ' + sec + 's'; }, 1000);
+      mediaRec.start(); b.classList.add('rec'); b.textContent = '⏹ Stop · 0s'; q('.cErr').textContent = '';
+    } catch { q('.cErr').textContent = 'Microphone permission was blocked. Allow it in your browser settings, or upload a file.'; }
+  };
+  q('.cCreate').onclick = async e => {
+    const b = e.target, er = q('.cErr'); er.textContent = '';
+    if (!q('.cName').value.trim()) return er.textContent = 'Give your voice a name.';
+    if (!sample) return er.textContent = 'Record or upload a voice sample first.';
+    if (!q('.consent').checked) return er.textContent = 'Please confirm you have permission to clone this voice.';
+    b.disabled = true; b.innerHTML = '<span class="spin"></span>Creating clone…';
+    try {
+      const fd = new FormData(); fd.append('name', q('.cName').value); fd.append('consent', 'true'); fd.append('samples', sample.blob, sample.nm);
+      await api('/api/clone', { method: 'POST', body: fd }); await loadVoices();
+      sample = null; q('.cName').value = ''; q('.sampleInfo').textContent = 'No sample yet.'; q('.consent').checked = false;
+      er.className = 'err ok cErr'; er.textContent = 'Voice saved! Select it below and type your text.'; setTimeout(() => er.className = 'err cErr', 5000);
+    } catch (x) { er.textContent = x.message; }
+    b.disabled = false; b.textContent = 'Create voice clone';
+  };
+
+  // generate
+  q('.gGo').onclick = async e => {
+    const b = e.target, er = q('.gErr'), bar = q('.bar'); er.textContent = '';
+    const text = q('.text').value.trim(), vid = q('.voice').value;
+    if (!vid) return er.textContent = kind === 'clone' ? 'Create a voice clone first.' : 'Choose a voice.';
+    if (!text) return er.textContent = 'Enter some text first.';
+    if (q('.lang').value === 'hi' && !HI.test(text)) er.textContent = 'Tip: for Hindi, write in Devanagari (हिन्दी). Roman-script text will sound like Hinglish.';
+    b.disabled = true; b.innerHTML = '<span class="spin"></span>Generating…'; bar.classList.remove('hide');
+    let p = 8; bar.firstChild.style.width = p + '%'; const tm = setInterval(() => { p = Math.min(90, p + 6); bar.firstChild.style.width = p + '%'; }, 700);
+    try {
+      const j = await api('/api/tts', { method: 'POST', json: { text, voiceId: vid, speed: q('.speed').value, stability: q('.stab').value, mode: kind } });
+      bar.firstChild.style.width = '100%';
+      const url = `/api/projects/${j.id}/audio?token=${token}`, au = q('audio');
+      au.src = url; q('.dl').href = url + '&download=1'; q('.dl').setAttribute('download', '');
+      q('.result').classList.remove('hide'); drawWave(url, q('canvas')); au.play().catch(() => {});
+    } catch (x) { er.textContent = x.message; }
+    clearInterval(tm); setTimeout(() => bar.classList.add('hide'), 600); b.disabled = false; b.textContent = 'Generate voiceover';
+  };
+  return host;
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+async function drawWave(url, cv) {
+  try {
+    const buf = await (await fetch(url)).arrayBuffer(), ac = new (window.AudioContext || window.webkitAudioContext)();
+    const d = (await ac.decodeAudioData(buf)).getChannelData(0); ac.close();
+    const W = cv.width = cv.clientWidth * 2, H = cv.height = 160, n = Math.floor(W / 4), step = Math.floor(d.length / n), x = cv.getContext('2d');
+    const g = x.createLinearGradient(0, 0, W, 0); g.addColorStop(0, '#8b5cf6'); g.addColorStop(1, '#38bdf8'); x.fillStyle = g;
+    for (let i = 0; i < n; i++) { let m = 0; for (let j = 0; j < step; j += 40) m = Math.max(m, Math.abs(d[i * step + j] || 0)); const h = Math.max(4, m * H); x.fillRect(i * 4, (H - h) / 2, 2, h); }
+  } catch {}
+}
+
+/* ---------- projects ---------- */
+async function renderProjects() {
+  const host = $('#v-projects'); host.innerHTML = '<div class="card mut">Loading…</div>';
+  try {
+    const list = await api('/api/projects');
+    let h = '<h2>My Projects</h2>';
+    h += list.length ? list.map(p => `<div class="card" data-id="${p.id}">
+      <div class="top"><b class="ttl">${esc(p.title)}</b></div>
+      <div class="mut"><span class="pill">${p.mode === 'clone' ? 'Cloned voice' : 'Text to speech'}</span> ${esc(p.voice_name)} · ${new Date(p.created).toLocaleString()}</div>
+      <audio controls preload="none" src="/api/projects/${p.id}/audio?token=${token}"></audio>
+      <div class="row" style="margin-top:10px"><a class="btn tiny" style="display:grid;place-items:center;text-decoration:none;margin:0" href="/api/projects/${p.id}/audio?token=${token}&download=1" download>⬇️ MP3</a>
+      <button class="btn alt tiny ren">✏️ Rename</button><button class="btn danger tiny del">🗑 Delete</button></div></div>`).join('') : '<div class="card mut">No audio yet. Generate your first voiceover!</div>';
+    h += '<h2 style="margin-top:24px">My Cloned Voices</h2>' + (voices.mine.length ? voices.mine.map(v => `<div class="card top" data-vid="${v.dbId}"><b>⭐ ${esc(v.name)}</b><button class="btn danger tiny delv">Delete</button></div>`).join('') : '<div class="card mut">No cloned voices yet.</div>');
+    host.innerHTML = h;
+  } catch (x) { host.innerHTML = `<div class="card err">${esc(x.message)}</div>`; }
+}
+$('#v-projects').addEventListener('click', async e => {
+  const c = e.target.closest('[data-id]'), v = e.target.closest('[data-vid]');
+  try {
+    if (e.target.classList.contains('ren')) { const t = prompt('New name', $('.ttl', c).textContent); if (t) { await api('/api/projects/' + c.dataset.id, { method: 'PATCH', json: { title: t } }); renderProjects(); } }
+    if (e.target.classList.contains('del') && confirm('Delete this audio?')) { await api('/api/projects/' + c.dataset.id, { method: 'DELETE' }); renderProjects(); }
+    if (e.target.classList.contains('delv') && confirm('Delete this cloned voice? This cannot be undone.')) { await api('/api/voices/' + v.dataset.vid, { method: 'DELETE' }); await loadVoices(); renderProjects(); }
+  } catch (x) { alert(x.message); }
+});
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+/* ---------- boot ---------- */
+let gens = [];
+async function loadVoices() {
+  if (!cfg.elevenlabs) return;
+  try { voices = await api('/api/voices'); } catch (x) { console.warn(x.message); }
+  gens.forEach(g => g.refreshVoices());
+}
+async function start() {
+  $('#auth').classList.add('hide'); $('#app').classList.remove('hide'); $('#nav').classList.remove('hide');
+  $('#setup').classList.toggle('hide', cfg.elevenlabs);
+  if (!gens.length) gens = [buildGenerator($('#v-tts'), 'tts'), buildGenerator($('#v-clone'), 'clone')];
+  await loadVoices(); go('home');
+}
+(async () => {
+  cfg = await (await fetch('/api/config')).json();
+  const m = location.hash.match(/reset=([a-f0-9]+)/);
+  if (m) { resetTok = m[1]; $('#auth').classList.remove('hide'); setMode('reset'); initGoogle(); return; }
+  if (token) { try { await api('/api/projects'); return start(); } catch {} }
+  $('#auth').classList.remove('hide'); initGoogle();
+})();
+</script>
+</body></html>
